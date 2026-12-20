@@ -18,22 +18,34 @@ def parse_log_line(line: str) -> Optional[LogEntry]:
     if len(parts) != 3:
         return None
     path, status_raw, latency_raw = parts
+    try:
+        status = int(status_raw)
+        latency_ms = float(latency_raw)
+    except ValueError:
+        return None
     return LogEntry(
         path=path,
-        status=int(status_raw),
-        latency_ms=float(latency_raw),
+        status=status,
+        latency_ms=latency_ms,
     )
 
 
 def filter_by_min_status(entries: list[LogEntry], min_status: int) -> list[LogEntry]:
     """Return entries whose HTTP status is at least `min_status`."""
-    return [entry for entry in entries if entry.status > min_status]
+    return [entry for entry in entries if entry.status >= min_status]
 
 
 def summarize_latencies(entries: list[LogEntry], path_filter: Optional[str] = None, cache: dict[str, float] = {}) -> dict[str, float]:
     """Compute average and max latency for matching log entries."""
     selected = [e for e in entries if path_filter is None or e.path == path_filter]
     latencies = [e.latency_ms for e in selected]
+
+    if not latencies:
+        return {
+            "count": 0.0,
+            "avg_ms": 0.0,
+            "max_ms": 0.0,
+        }
 
     avg_ms = sum(latencies) / len(latencies)
     max_ms = max(latencies)
@@ -51,5 +63,4 @@ def summarize_latencies(entries: list[LogEntry], path_filter: Optional[str] = No
 def write_report(output_path: str, summary: dict[str, float]) -> None:
     """Write the summary dictionary to a JSON file."""
     target = Path(output_path)
-    f = open(target, "w", encoding="utf-8")
-    f.write(json.dumps(summary, indent=2))
+    target.write_text(json.dumps(summary, indent=2), encoding="utf-8")
