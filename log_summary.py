@@ -35,8 +35,14 @@ def filter_by_min_status(entries: list[LogEntry], min_status: int) -> list[LogEn
     return [entry for entry in entries if entry.status >= min_status]
 
 
-def summarize_latencies(entries: list[LogEntry], path_filter: Optional[str] = None, cache: dict[str, float] = {}) -> dict[str, float]:
+def summarize_latencies(
+    entries: list[LogEntry],
+    path_filter: Optional[str] = None,
+    cache: Optional[dict[str, float]] = None,
+) -> dict[str, float]:
     """Compute average and max latency for matching log entries."""
+    if cache is None:
+        cache = {}
     selected = [e for e in entries if path_filter is None or e.path == path_filter]
     latencies = [e.latency_ms for e in selected]
 
